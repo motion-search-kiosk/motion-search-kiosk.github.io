@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>모션인식 비접촉 주문 키오스크</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="stage">
+  <!-- ======================= 세로형 키오스크 화면 ======================= -->
+  <div class="kiosk" id="kiosk" data-screen="start">
+
+    <!-- 공통 상단 (주문 단계에서만 보임): 처음으로 · 남은 시간 -->
+    <div class="ktop">
+      <button class="target home-btn" data-action="home" data-i18n="home">⌂ 처음으로</button>
+      <span class="timer" id="timer">01:00</span>
+      <button class="target lang-btn" data-action="lang-next" id="lang-btn">🌐 KO</button>
+      <span class="ktop-note" id="ktop-note">수업용 데모 · 롯데리아와 무관</span>
+      <!-- 장바구니: 누르면 주문확인으로 (담은 게 없으면 안내) -->
+      <button class="target cart-btn" data-action="checkout" id="cart-btn">🛒 <b class="cart-n">0</b></button>
+    </div>
+    <!-- 단계 표시 -->
+    <nav class="steps">
+      <div class="step"><i>1</i><span data-i18n="step_place">주문방식선택</span></div>
+      <div class="step"><i>2</i><span data-i18n="step_menu">메뉴선택</span></div>
+      <div class="step"><i>3</i><span data-i18n="step_confirm">주문확인</span></div>
+      <div class="step"><i>4</i><span data-i18n="step_pay">결제하기</span></div>
+      <div class="step"><i>5</i><span data-i18n="step_done">결제완료</span></div>
+    </nav>
+
+    <!-- ① 시작: 주문 방식 선택 (매장식사·포장·배달) -->
+    <section class="screen" id="screen-start">
+      <!-- 처음 화면으로 돌아와도 담은 메뉴가 있으면 장바구니로 바로 들어가기 -->
+      <button class="target cart-float" data-action="checkout" id="cart-float">🛒 <span data-i18n="cart_btn">장바구니</span> <b class="cart-n">0</b></button>
+      <div class="promo">
+        <div class="promo-food">🍔<span>🍟</span><span>🥤</span></div>
+        <div class="promo-text">
+          <div class="promo-sub">TOUCH-FREE ORDER</div>
+          <div class="promo-title" id="kiosk-title">비접촉 주문 키오스크</div>
+          <div class="promo-desc" id="kiosk-sub">화면을 만지지 않고 손동작으로 주문하세요</div>
+        </div>
+      </div>
+      <div class="place">
+        <h2 data-i18n="choose_place">주문 방식을 선택해 주세요</h2>
+        <div class="place-row">
+          <button class="target place-card" data-action="place" data-place="dine">
+            <span class="pc-icon">🍽️</span><span data-i18n="place_dine">매장식사</span>
+          </button>
+          <button class="target place-card" data-action="place" data-place="takeout">
+            <span class="pc-icon">🛍️</span><span data-i18n="place_takeout">포장주문</span>
+          </button>
+          <button class="target place-card" data-action="place" data-place="delivery">
+            <span class="pc-icon">🛵</span><span data-i18n="place_delivery">배달주문</span>
+          </button>
+        </div>
+        <p class="place-hint" data-i18n-html="place_hint">☝️ 검지를 <b>위로 세워</b> 가리키고 ✊ 주먹을 쥐면 눌러져요<br>👍 엄지를 0.7초 유지하면 매장식사</p>
+      </div>
+      <div class="lang">
+        <button class="target on" data-action="lang" data-lang="ko">한국어</button><button class="target" data-action="lang" data-lang="en">English</button><button class="target" data-action="lang" data-lang="ja">日本語</button>
+      </div>
+    </section>
+
+    <!-- ② 메뉴선택 -->
+    <section class="screen" id="screen-menu">
+      <div class="menu-body">
+        <nav class="rail" id="rail"></nav>
+        <div class="grid-wrap">
+          <div class="grid" id="grid"></div>
+          <!-- 넘기기: 손바닥으로 쓸거나, 화살표를 가리키고 주먹 (마지막 페이지에서는 다음 카테고리로) -->
+          <div class="pager-row">
+            <button class="target pg-btn" data-action="prev"><span data-i18n="page_prev">◀ 이전</span></button>
+            <div class="pager" id="pager"></div>
+            <button class="target pg-btn" data-action="next"><span data-i18n="page_next">다음 ▶</span></button>
+          </div>
+        </div>
+      </div>
+      <!-- 아래 회색 장바구니 패널 -->
+      <div class="cartpanel" id="cartpanel">
+        <div class="cp-head">
+          <span><span data-i18n="order_count">주문수</span> <b id="cp-count">0</b></span>
+          <span><span data-i18n="order_total">총 주문금액</span> <b id="cp-total">0원</b></span>
+        </div>
+        <div class="cp-list" id="cp-list"></div>
+        <div class="cp-btns">
+          <button class="target btn gray" data-action="clear-cart" data-i18n="clear_cart">전체취소</button>
+          <button class="target btn red" data-action="checkout" id="pay-btn" data-i18n="checkout">결제</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ③ 주문확인 -->
+    <section class="screen" id="screen-confirm">
+      <h2 class="sc-title" data-i18n="confirm_title">주문 내역을 확인해 주세요</h2>
+      <div class="cf-list" id="cf-list"></div>
+      <div class="sc-foot">
+        <div class="sc-total"><span data-i18n="pay_total">총 결제금액</span> <b id="cf-total">0원</b></div>
+        <div class="sc-btns">
+          <button class="target btn white" data-action="more" data-i18n="add_more">메뉴 추가</button>
+          <button class="target btn red" data-action="pay" id="cf-pay" data-i18n="qr_pay">QR 결제</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ④ 결제하기 (데모) -->
+    <section class="screen" id="screen-pay">
+      <div class="pay-box">
+        <h2 data-i18n="qr_title">휴대폰 카메라로 QR을 찍어 주세요</h2>
+        <div class="qr-wrap"><img id="pay-qr" alt="결제 QR (데모)" data-i18n-alt="qr_alt"><i class="qr-scan"></i></div>
+        <div class="pay-total" id="pay-total">0원</div>
+        <div class="pay-wait"><span class="spinner"></span><span id="pay-wait">결제 기다리는 중 · <b id="pay-left">10</b>초</span></div>
+        <p data-i18n="pay_note">수업용 데모예요 — QR에는 주문 정보 글자만 있고 실제 결제는 되지 않아요</p>
+        <button class="target btn red" data-action="finish" data-i18n="pay_done_btn">결제 완료 (데모)</button>
+      </div>
+    </section>
+
+    <!-- ⑤ 결제완료 -->
+    <section class="screen" id="screen-done">
+      <div class="done-box">
+        <div class="done-icon">✅</div>
+        <h2 data-i18n="done_title">주문이 완료되었습니다</h2>
+        <div class="done-label" data-i18n="order_no">주문번호</div>
+        <div class="done-no" id="done-no">000</div>
+        <p id="done-sum"></p>
+        <button class="target btn red" data-action="home" data-i18n="to_start">처음으로</button>
+      </div>
+    </section>
+
+    <!-- 하단 회색 바 -->
+    <div class="kbar">
+      <button class="target" data-action="back" data-i18n="back">이전</button>
+      <button class="target" data-action="staff" data-i18n="staff">직원호출</button>
+      <button class="target" data-action="home" data-i18n="to_start">처음으로</button>
+    </div>
+
+    <!-- 옵션 선택 (메뉴를 누르면 키오스크 화면 전체를 덮음) -->
+    <div class="sheet" id="sheet">
+      <div class="sh-head" data-i18n="sheet_title">옵션을 선택해주세요</div>
+      <div class="sh-item">
+        <span class="sh-emoji" id="sh-emoji"></span>
+        <div>
+          <div class="sh-name" id="sh-name"></div>
+          <div class="sh-price" id="sh-price"></div>
+          <div class="sh-desc" id="sh-desc"></div>
+        </div>
+      </div>
+      <div class="sh-options" id="sh-options"></div>
+      <div class="sh-foot">
+        <div class="sh-chosen"><span data-i18n="chosen">선택 내역</span><div id="sh-chosen"></div></div>
+        <div class="sh-total"><span data-i18n="sheet_total">총 금액</span> <b id="sh-total">0원</b></div>
+        <div class="sh-btns">
+          <button class="target btn dark" data-action="close-sheet" data-i18n="cancel">취소</button>
+          <button class="target btn red" data-action="add" id="sh-add">주문담기</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="hold" id="hold"><div class="hold-icon" id="hold-icon"></div><div class="hold-bar"><i id="hold-fill"></i></div></div>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <!-- ======================= 오른쪽: 카메라 · 손 인식 패널 ======================= -->
+  <aside class="campanel" id="preview">
+    <div class="status" id="status"><span class="dot" id="status-dot"></span><span id="status-text" data-i18n="connecting">연결 중…</span></div>
+    <div class="cam-head">
+      <span class="cam-live"><i></i>LIVE</span>
+      <span class="cam-mode" id="cam-mode">손 인식</span>
+    </div>
+    <div class="cam-view" id="cam-view">
+      <img id="preview-img" alt="카메라 영상" data-i18n-alt="cam_alt">
+      <video id="preview-cam" playsinline muted autoplay></video>
+      <canvas id="preview-boxes"></canvas>
+      <div class="cam-empty"><span data-i18n="cam_none">카메라 없음</span><small data-i18n="cam_none_sub">마우스·키보드로 조작</small></div>
+    </div>
+    <div class="cam-stats"><span id="preview-stats">-</span><span id="cam-source"></span></div>
+
+    <div class="now" id="now">
+      <div class="now-emoji" id="now-emoji">✋</div>
+      <div class="now-text">
+        <div class="now-label" data-i18n="now_label">지금 인식</div>
+        <div class="now-name" id="now-name" data-i18n="raise_hand">손을 들어 주세요</div>
+        <div class="now-bar"><i id="now-fill"></i></div>
+      </div>
+    </div>
+
+    <ul class="glist">
+      <li class="g" data-g="one"><b>☝️</b><span data-i18n="g_one">가리키기</span><em data-i18n="gd_one">검지를 위로 세워</em></li>
+      <li class="g" data-g="fist"><b>✊</b><span data-i18n="g_fist">누르기</span><em data-i18n="gd_fist">가리킨 뒤 주먹</em></li>
+      <li class="g" data-g="palm"><b>✋</b><span data-i18n="g_palm">넘기기</span><em data-i18n="gd_palm">손바닥 좌우로</em></li>
+      <li class="g" data-g="like"><b>👍</b><span data-i18n="g_like">다음 단계</span><em data-i18n="gd_hold">0.7초 유지</em></li>
+      <li class="g" data-g="dislike"><b>👎</b><span data-i18n="g_dislike">이전</span><em data-i18n="gd_hold">0.7초 유지</em></li>
+      <li class="g" data-g="peace"><b>✌️</b><span data-i18n="g_peace">처음으로</span><em data-i18n="gd_hold">0.7초 유지</em></li>
+    </ul>
+  </aside>
+</div>
+
+<!-- 폰 카메라 모드 시작 화면 (링크로 다른 기기에서 열었을 때만) -->
+<div class="cam-start" id="cam-start">
+  <div class="cam-start-box">
+    <div class="cam-start-icon">📷</div>
+    <h2 id="cs-title" data-i18n="cs_title">내 휴대폰 카메라로 주문해 보세요</h2>
+    <p id="cs-body" data-i18n-html="cs_body">앞 카메라에 손동작을 보여 주면 화면이 움직여요.<br>휴대폰을 세워 두고 <b>가로 화면</b>으로 쓰면 편해요.</p>
+    <!-- 카카오톡 등 앱 안의 브라우저로 열었을 때만 보임 -->
+    <div class="cam-kakao" id="cam-kakao">
+      <p data-i18n-html="cs_kakao">카카오톡 안의 브라우저에서는 카메라가 안 될 수 있어요. <b>크롬·엣지·사파리</b>로 열어 주세요.</p>
+      <button class="cam-sub-btn" id="cam-open-ext" data-i18n="cs_open_ext">다른 브라우저로 열기</button>
+      <button class="cam-sub-btn" id="cam-copy" data-i18n="cs_copy">링크 복사</button>
+    </div>
+    <button class="cam-start-btn" id="cam-start-btn" data-i18n="cs_btn">카메라 켜고 시작</button>
+    <button class="cam-sub-btn" id="cam-mouse-btn" data-i18n="cs_mouse">카메라 없이 마우스로 둘러보기</button>
+    <p class="cam-start-msg" id="cam-start-msg" data-i18n="cs_msg">카메라 영상은 손동작 인식에만 쓰고 저장하지 않아요.</p>
+  </div>
+</div>
+
+<!-- 손 커서 -->
+<div class="cursor" id="cursor"><svg viewBox="0 0 64 64"><circle class="ring-bg" cx="32" cy="32" r="26"/><circle class="ring" id="dwell-ring" cx="32" cy="32" r="26"/></svg><div class="cursor-dot"></div></div>
+
+<script src="i18n.js"></script>
+<!-- 웹 버전(GitHub Pages)에서만 쓰임: 브라우저 안 YOLO + 손동작 해석 (서버 방식에선 불러와도 실행 안 됨) -->
+<script src="gestures.js"></script>
+<script src="local_ai.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
